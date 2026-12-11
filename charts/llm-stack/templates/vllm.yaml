@@ -1,0 +1,144 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  labels:
+    {{- include "llm.labels" . | nindent 4 }}
+    app.kubernetes.io/name: vllm
+spec:
+  # No `replicas`: KEDA/HPA owns the replica count (starts at 1).
+  revisionHistoryLimit: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0        # GPUs are scarce; replace in place
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vllm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vllm
+        app.kubernetes.io/part-of: llm-stack
+      annotations:
+        checksum/scripts: {{ .Files.Get "files/wait_for_weights.sh" | sha256sum | trunc 12 }}
+    spec:
+      serviceAccountName: vllm
+      # Spot nodes give pods ~15 s after the preemption notice.
+      terminationGracePeriodSeconds: 15
+      nodeSelector:
+        cloud.google.com/gke-accelerator: {{ .Values.vllm.accelerator }}
+        {{- if .Values.vllm.spot }}
+        cloud.google.com/gke-spot: "true"
+        {{- end }}
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        - key: cloud.google.com/gke-spot
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+      initContainers:
+        - name: wait-for-weights
+          image: {{ .Values.vllm.waitImage }}
+          command: ["sh", "/scripts/wait_for_weights.sh"]
+          env:
+            - name: BUCKET
+              value: {{ .Values.model.bucket | quote }}
+            - name: PREFIX
+              value: {{ trimSuffix "/" .Values.model.prefix | quote }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      containers:
+        - name: vllm
+          image: {{ .Values.vllm.image }}
+          command: ["vllm", "serve"]
+          args:
+            - {{ include "llm.modelUri" . | quote }}
+            - --served-model-name
+            - {{ .Values.model.servedModelName | quote }}
+            - --load-format
+            - runai_streamer
+            - --model-loader-extra-config
+            - {{ .Values.vllm.loaderExtraConfig | quote }}
+            - --max-model-len
+            - {{ .Values.vllm.maxModelLen | quote }}
+            - --max-num-seqs
+            - {{ .Values.vllm.maxNumSeqs | quote }}
+            - --gpu-memory-utilization
+            - {{ .Values.vllm.gpuMemoryUtilization | quote }}
+            - --host
+            - 0.0.0.0
+            - --port
+            - {{ .Values.vllm.port | quote }}
+            {{- range .Values.vllm.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          env:
+            - name: HF_HUB_OFFLINE
+              value: "1"           # weights + tokenizer come from GCS, never from the Hub
+            - name: VLLM_NO_USAGE_STATS
+              value: "1"
+            - name: DO_NOT_TRACK
+              value: "1"
+          ports:
+            - name: http
+              containerPort: {{ .Values.vllm.port }}
+          resources:
+            {{- toYaml .Values.vllm.resources | nindent 12 }}
+          startupProbe:          # cold start: weights stream + FP8 quantization + CUDA graphs
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            failureThreshold: 4
+          lifecycle:
+            preStop:             # let endpoints drop the pod before SIGTERM
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.vllm.shmSize }}
+        - name: scripts
+          configMap:
+            name: llm-scripts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm
+  labels:
+    {{- include "llm.labels" . | nindent 4 }}
+    app.kubernetes.io/name: vllm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vllm
+  ports:
+    - name: http
+      port: {{ .Values.vllm.port }}
+      targetPort: http

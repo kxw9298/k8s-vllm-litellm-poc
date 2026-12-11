@@ -1,0 +1,103 @@
+{{- if .Values.monitoring.prometheusRules }}
+{{- $ns := include "llm.vllmNamespaceSelector" . }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: llm-stack
+  labels:
+    {{- include "llm.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: llm-recording
+      interval: 15s
+      rules:
+        - record: llm:vllm_ttft_seconds:p95
+          expr: histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{ {{- $ns -}} }[2m])))
+        - record: llm:vllm_itl_seconds:p95
+          expr: histogram_quantile(0.95, sum by (le) (rate(vllm:inter_token_latency_seconds_bucket{ {{- $ns -}} }[2m])))
+        - record: llm:vllm_queue_seconds:p95
+          expr: histogram_quantile(0.95, sum by (le) (rate(vllm:request_queue_time_seconds_bucket{ {{- $ns -}} }[2m])))
+        - record: llm:vllm_generation_tokens:rate1m
+          expr: sum(rate(vllm:generation_tokens_total{ {{- $ns -}} }[1m]))
+        - record: llm:vllm_replicas_ready
+          expr: sum(kube_deployment_status_replicas_ready{ {{- $ns -}} ,deployment="vllm"})
+
+    - name: llm-alerts
+      rules:
+        - alert: VLLMHighTimeToFirstToken
+          expr: llm:vllm_ttft_seconds:p95 > 5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "vLLM p95 TTFT is {{ "{{" }} $value | humanizeDuration {{ "}}" }} (SLO 5s)"
+
+        - alert: VLLMBacklogAtMaxReplicas
+          expr: |
+            sum(vllm:num_requests_waiting{ {{- $ns -}} }) > {{ mul .Values.autoscaling.queueThreshold 2 }}
+            and on() llm:vllm_replicas_ready >= {{ .Values.autoscaling.maxReplicas }}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Requests are queuing and vLLM is already at max replicas: raise maxReplicas/quota or shed load"
+
+        - alert: VLLMKVCachePressure
+          expr: max(vllm:kv_cache_usage_perc{ {{- $ns -}} }) > 0.95
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "KV cache above 95% on a vLLM replica"
+
+        - alert: VLLMEnginePreemptions
+          expr: sum(rate(vllm:num_preemptions_total{ {{- $ns -}} }[5m])) > 0.1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "vLLM keeps preempting requests (KV cache too small for the batch); lower max-num-seqs or scale out"
+
+        - alert: VLLMPodPendingTooLong
+          expr: max(kube_pod_status_phase{ {{- $ns -}} ,pod=~"vllm-.*",phase="Pending"}) == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "A vLLM pod has been Pending for 10m: likely no Spot L4 capacity or GPU quota (check events)"
+
+        - alert: VLLMContainerRestarting
+          expr: sum(increase(kube_pod_container_status_restarts_total{ {{- $ns -}} ,container="vllm"}[15m])) > 2
+          labels:
+            severity: warning
+          annotations:
+            summary: "vLLM container restarted more than twice in 15m (OOM, driver/CUDA mismatch, bad args?)"
+
+        - alert: LiteLLMHighErrorRate
+          expr: |
+            (sum(rate(litellm_proxy_failed_requests_metric_total[5m])) or vector(0))
+              / clamp_min(sum(rate(litellm_proxy_total_requests_metric_total[5m])), 0.001) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "More than 5% of LiteLLM requests are failing"
+
+        - alert: KEDAScalerErrors
+          expr: |
+            sum(increase(keda_scaler_errors_total[5m])) > 0
+              or sum(increase(keda_scaler_detail_errors_total[5m])) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "KEDA cannot evaluate a trigger (Prometheus unreachable or bad query): autoscaling is stuck"
+
+        - alert: GPUIdleWhileRunning
+          expr: llm:vllm_replicas_ready > 0 and on() (llm:vllm_generation_tokens:rate1m == 0)
+          for: 2h
+          labels:
+            severity: info
+          annotations:
+            summary: "GPU replicas have been up for 2h with no traffic (cost)"
+{{- end }}

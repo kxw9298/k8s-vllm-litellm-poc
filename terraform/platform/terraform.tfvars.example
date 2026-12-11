@@ -1,0 +1,27 @@
+# Optional overrides for the platform stage. Copy to terraform.tfvars if you need any.
+# The HF token is only needed for gated models; pass it as an env var, not in this file:
+#   export TF_VAR_hf_token=hf_...
+
+# model_id          = "Qwen/Qwen3.5-9B"
+# model_revision    = "<commit sha logged by the model-download Job>"
+# served_model_name = "qwen3.5-9b"
+
+# Smaller and safer if the 9B FP8 setup runs out of memory:
+# model_id = "Qwen/Qwen3.5-4B"
+# served_model_name = "qwen3.5-4b"
+# vllm_args = ["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder", "--reasoning-parser", "qwen3"]
+
+# Mirrored image for Image streaming (scripts/mirror-vllm-image.sh prints this):
+# vllm_image_override = "us-central1-docker.pkg.dev/<project>/llm-images/vllm-openai:v0.32.0-cu129"
+
+# Pin LiteLLM by digest after `cosign verify` (docs/troubleshooting.md):
+# litellm_image = "ghcr.io/berriai/litellm@sha256:<digest>"
+
+# Autoscaling knobs
+# min_replicas                     = 0     # 1 = never scale to zero
+# queue_threshold                  = 4
+# kv_cache_threshold               = 0.8
+# cooldown_seconds                 = 120   # 600-900 in production
+# scale_down_stabilization_seconds = 120
+# max_num_seqs                     = 16
+# max_model_len                    = 16384

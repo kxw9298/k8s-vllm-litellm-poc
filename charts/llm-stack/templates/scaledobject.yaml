@@ -1,0 +1,68 @@
+{{- if .Values.autoscaling.enabled }}
+{{- $ns := include "llm.vllmNamespaceSelector" . }}
+{{- $a := .Values.autoscaling }}
+# Scale vLLM on its own metrics (scraped by Prometheus, queried by KEDA):
+#   queue-depth : waiting requests per replica        -> scale out under backlog
+#   kv-cache    : average KV-cache usage (Value type)   -> scale out under memory pressure
+#   in-flight   : running+waiting, huge target          -> never adds replicas; it only keeps the
+#                 ScaledObject "active" while requests are in flight, so scale-to-zero waits
+#                 until the replica is really idle.
+# Scale FROM zero is not possible with these triggers (no pods = no vLLM metrics); see `make wake`.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm
+  labels:
+    {{- include "llm.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vllm
+  minReplicaCount: {{ $a.minReplicas }}
+  maxReplicaCount: {{ $a.maxReplicas }}
+  pollingInterval: {{ $a.pollingInterval }}
+  cooldownPeriod: {{ $a.cooldownSeconds }}
+  initialCooldownPeriod: {{ $a.initialCooldownSeconds }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 30
+        scaleDown:
+          stabilizationWindowSeconds: {{ $a.scaleDownStabilizationSeconds }}
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+  triggers:
+    - type: prometheus
+      name: queue-depth
+      metadata:
+        serverAddress: {{ $a.prometheusUrl }}
+        query: 'sum(vllm:num_requests_waiting{ {{- $ns -}} })'
+        threshold: {{ $a.queueThreshold | quote }}
+        activationThreshold: "0"
+        ignoreNullValues: "true"
+    - type: prometheus
+      name: kv-cache
+      metricType: Value
+      metadata:
+        serverAddress: {{ $a.prometheusUrl }}
+        query: 'avg(vllm:kv_cache_usage_perc{ {{- $ns -}} })'
+        threshold: {{ $a.kvCacheThreshold | quote }}
+        activationThreshold: "0.01"
+        ignoreNullValues: "true"
+    - type: prometheus
+      name: in-flight
+      metadata:
+        serverAddress: {{ $a.prometheusUrl }}
+        query: '(sum(vllm:num_requests_running{ {{- $ns -}} }) or vector(0)) + (sum(vllm:num_requests_waiting{ {{- $ns -}} }) or vector(0))'
+        threshold: "100000"
+        activationThreshold: "0"
+        ignoreNullValues: "true"
+{{- end }}

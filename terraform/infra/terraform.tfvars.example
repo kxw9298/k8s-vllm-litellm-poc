@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars and edit.
+project_id = "my-vllm-poc-project"
+region     = "us-central1"
+zone       = "us-central1-a"
+
+# Spot L4 capacity varies by zone. Listing several zones lets the autoscaler find it.
+gpu_zones = ["us-central1-a", "us-central1-b", "us-central1-c"]
+
+# gpu_max_nodes needs matching quota: PREEMPTIBLE_NVIDIA_L4_GPUS (region) and GPUS_ALL_REGIONS.
+gpu_max_nodes = 2
+
+# Optional: lock the control plane to your IP.
+# master_authorized_cidrs = [{ cidr = "203.0.113.4/32", name = "me" }]
+
+# Set to true if your org policy forbids external IPs on VMs (adds Cloud NAT).
+# private_nodes = true

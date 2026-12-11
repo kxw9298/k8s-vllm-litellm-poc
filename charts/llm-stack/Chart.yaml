@@ -1,0 +1,6 @@
+apiVersion: v2
+name: llm-stack
+description: vLLM (Spot L4, KEDA-scaled on vLLM metrics) behind LiteLLM, with model download, ServiceMonitors, alerts and Grafana dashboards.
+type: application
+version: 0.1.0
+appVersion: "poc"

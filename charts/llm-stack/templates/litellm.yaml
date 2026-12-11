@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-config
+  labels:
+    {{- include "llm.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    model_list:
+      - model_name: {{ .Values.model.servedModelName }}
+        litellm_params:
+          model: hosted_vllm/{{ .Values.model.servedModelName }}
+          api_base: http://vllm.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.vllm.port }}/v1
+          api_key: not-used
+          timeout: {{ .Values.litellm.timeoutSeconds }}
+          stream_timeout: {{ .Values.litellm.timeoutSeconds }}
+        model_info:
+          mode: chat
+
+    litellm_settings:
+      callbacks: ["prometheus"]
+      request_timeout: {{ .Values.litellm.timeoutSeconds }}
+      num_retries: {{ .Values.litellm.numRetries }}
+
+    router_settings:
+      num_retries: {{ .Values.litellm.numRetries }}
+      timeout: {{ .Values.litellm.timeoutSeconds }}
+      allowed_fails: 3
+      cooldown_time: 30
+
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: litellm
+  labels:
+    {{- include "llm.labels" . | nindent 4 }}
+    app.kubernetes.io/name: litellm
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: litellm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: litellm
+        app.kubernetes.io/part-of: llm-stack
+      annotations:
+        checksum/config: {{ printf "%s/%s/%v" .Values.model.servedModelName .Values.litellm.image .Values.litellm.numRetries | sha256sum | trunc 12 }}
+    spec:
+      serviceAccountName: litellm
+      automountServiceAccountToken: false
+      nodeSelector:
+        {{- toYaml .Values.platformNodeSelector | nindent 8 }}
+      containers:
+        - name: litellm
+          image: {{ .Values.litellm.image }}
+          args: ["--config", "/app/config/config.yaml", "--port", {{ .Values.litellm.port | quote }}]
+          env:
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: llm-secrets
+                  key: LITELLM_MASTER_KEY
+            - name: LITELLM_LOG
+              value: INFO
+          ports:
+            - name: http
+              containerPort: {{ .Values.litellm.port }}
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 4
+          resources:
+            {{- toYaml .Values.litellm.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /app/config
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: litellm-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm
+  labels:
+    {{- include "llm.labels" . | nindent 4 }}
+    app.kubernetes.io/name: litellm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: litellm
+  ports:
+    - name: http
+      port: {{ .Values.litellm.port }}
+      targetPort: http
