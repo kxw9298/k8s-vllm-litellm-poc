@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run before the 1-hour window: tools, auth, billing and (most importantly) Spot L4 quota.
+# Run first: tools, auth, billing and (most importantly) Spot L4 quota.
 source "$(dirname "$0")/lib.sh"
 
 need gcloud terraform kubectl jq

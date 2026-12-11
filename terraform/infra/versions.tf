@@ -12,7 +12,7 @@ terraform {
     }
   }
 
-  # Local state keeps the 1-hour POC simple. For anything longer-lived, switch to:
+  # Local state keeps the POC simple. For anything shared or longer-lived, switch to:
   # backend "gcs" { bucket = "<state-bucket>" prefix = "vllm-poc/infra" }
 }
 

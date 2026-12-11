@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1012" viewBox="0 0 1400 1012" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Architecture: vLLM on Spot L4 GPUs behind LiteLLM, autoscaled by KEDA</title>
+<desc id="d">Clients call LiteLLM in a GKE CPU node pool, which routes to vLLM replicas on Spot L4 GPU nodes. A Job copies weights from Hugging Face to Cloud Storage; vLLM streams them at start. Prometheus scrapes vLLM and LiteLLM; KEDA reads queue depth and KV-cache usage and drives the HPA; the cluster autoscaler adds and removes Spot L4 nodes.</desc>
+<defs>
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1" stdDeviation="1.3" flood-color="#3C4043" flood-opacity="0.12"/></filter>
+<marker id="arrow-req" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.2L9 5L1 8.8z" fill="#1A73E8"/></marker>
+<marker id="arrow-weights" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.2L9 5L1 8.8z" fill="#188038"/></marker>
+<marker id="arrow-image" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.2L9 5L1 8.8z" fill="#80868B"/></marker>
+<marker id="arrow-metrics" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.2L9 5L1 8.8z" fill="#E37400"/></marker>
+<marker id="arrow-scale" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.2L9 5L1 8.8z" fill="#9334E6"/></marker>
+</defs>
+<rect width="1400" height="1012" rx="18" fill="#FFFFFF"/>
+<text x="40" y="50" font-size="22" font-weight="700" fill="#202124" text-anchor="start" >vLLM on Spot L4 GPUs behind LiteLLM, autoscaled by KEDA on vLLM metrics</text>
+<text x="40" y="75" font-size="13" font-weight="400" fill="#5F6368" text-anchor="start" >Kubernetes on Google Cloud (GKE)  ·  Terraform for infrastructure  ·  Helm for everything in the cluster</text>
+<g opacity="1.0">
+<rect x="24" y="250" width="220" height="80" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="24" y="260" width="3.5" height="60" rx="1.75" fill="#5F6368"/>
+<circle cx="54" cy="290.0" r="18" fill="#F1F3F4"/>
+<g transform="translate(43 279.0) scale(0.9167)" fill="none" stroke="#5F6368" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></g>
+<text x="82" y="279.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >Hugging Face Hub</text>
+<text x="82" y="297.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >open weights</text>
+<text x="82" y="312.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >Qwen3.5-9B safetensors</text>
+</g>
+<g opacity="1.0">
+<rect x="24" y="410" width="220" height="96" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="24" y="420" width="3.5" height="76" rx="1.75" fill="#5F6368"/>
+<circle cx="54" cy="458.0" r="18" fill="#F1F3F4"/>
+<g transform="translate(43 447.0) scale(0.9167)" fill="none" stroke="#5F6368" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></g>
+<text x="82" y="440.0" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >Clients &amp; you</text>
+<text x="82" y="457.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >apps and agents</text>
+<text x="82" y="472.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >make smoke / load / ui</text>
+<text x="82" y="487.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >kubectl port-forward</text>
+</g>
+<rect x="266" y="100" width="1110" height="805" rx="14" fill="#F8F9FA" stroke="#DADCE0" stroke-width="1.2"/>
+<g transform="translate(280 109) scale(0.7500)" fill="none" stroke="#202124" stroke-width="2.27" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .3-8 6 6 0 0 0-11.6 1A3.6 3.6 0 0 0 7 18.5z"/></g>
+<text x="306" y="123" font-size="14" font-weight="600" fill="#202124">Google Cloud project<tspan font-weight="400" fill="#5F6368">  us-central1</tspan></text>
+<g opacity="1.0">
+<rect x="300" y="140" width="250" height="82" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="300" y="150" width="3.5" height="62" rx="1.75" fill="#3949AB"/>
+<circle cx="330" cy="181.0" r="18" fill="#E8EAF6"/>
+<g transform="translate(319 170.0) scale(0.9167)" fill="none" stroke="#3949AB" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></g>
+<text x="358" y="170.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >Workload Identity</text>
+<text x="358" y="188.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >pods read/write GCS</text>
+<text x="358" y="203.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >no service account keys</text>
+</g>
+<g opacity="1.0">
+<rect x="580" y="140" width="260" height="82" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="580" y="150" width="3.5" height="62" rx="1.75" fill="#007B83"/>
+<circle cx="610" cy="181.0" r="18" fill="#E4F7FB"/>
+<g transform="translate(599 170.0) scale(0.9167)" fill="none" stroke="#007B83" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="2.5"/><path d="M4 6l1.8 12.3c.3 1.4 3 2.7 6.2 2.7s5.9-1.3 6.2-2.7L20 6"/></g>
+<text x="638" y="170.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >Cloud Storage</text>
+<text x="638" y="188.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >models bucket</text>
+<text x="638" y="203.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >weights + _SUCCESS marker</text>
+</g>
+<g opacity="1.0">
+<rect x="1020" y="140" width="280" height="82" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="1020" y="150" width="3.5" height="62" rx="1.75" fill="#007B83"/>
+<circle cx="1050" cy="181.0" r="18" fill="#E4F7FB"/>
+<g transform="translate(1039 170.0) scale(0.9167)" fill="none" stroke="#007B83" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="5" rx="1"/><rect x="4" y="10" width="16" height="5" rx="1"/><rect x="4" y="16.5" width="16" height="5" rx="1"/></g>
+<text x="1078" y="170.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >Artifact Registry</text>
+<text x="1078" y="188.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >Docker Hub pull-through cache</text>
+<text x="1078" y="203.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >vLLM image, in-region</text>
+</g>
+<rect x="286" y="245" width="1070" height="640" rx="14" fill="#F3F7FE" stroke="#AECBFA" stroke-width="1.2"/>
+<g transform="translate(300 254) scale(0.7500)" fill="none" stroke="#174EA6" stroke-width="2.27" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M10.8 7.2L6.2 15.8M13.2 7.2l4.6 8.6M7.4 18h9.2"/></g>
+<text x="326" y="268" font-size="13" font-weight="600" fill="#174EA6">GKE Standard cluster<tspan font-weight="400" fill="#5F6368">  zonal · Workload Identity · Image streaming</tspan></text>
+<rect x="306" y="285" width="470" height="580" rx="12" fill="#FFFFFF" stroke="#DADCE0" stroke-width="1.2"/>
+<g transform="translate(320 294) scale(0.7500)" fill="none" stroke="#202124" stroke-width="2.27" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="1.2"/><rect x="4" y="13" width="16" height="7" rx="1.2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></g>
+<text x="346" y="308" font-size="13" font-weight="600" fill="#202124">cpu-pool<tspan font-weight="400" fill="#5F6368">  Spot e2-standard-4 · platform</tspan></text>
+<rect x="322" y="322" width="438" height="248" rx="10" fill="none" stroke="#C4C7C5" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="334" y="339" font-size="10.5" font-weight="500" fill="#5F6368" text-anchor="start" >namespace llm</text>
+<g opacity="1.0">
+<rect x="338" y="348" width="406" height="62" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="338" y="358" width="3.5" height="42" rx="1.75" fill="#5F6368"/>
+<circle cx="368" cy="379.0" r="18" fill="#F1F3F4"/>
+<g transform="translate(357 368.0) scale(0.9167)" fill="none" stroke="#5F6368" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path d="M4 16v4h16v-4"/></g>
+<text x="396" y="376.0" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >model-download Job</text>
+<text x="396" y="393.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >Hugging Face → GCS, once per model revision</text>
+</g>
+<g opacity="1.0">
+<rect x="338" y="422" width="406" height="74" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="338" y="432" width="3.5" height="54" rx="1.75" fill="#1A73E8"/>
+<circle cx="368" cy="459.0" r="18" fill="#E8F0FE"/>
+<g transform="translate(357 448.0) scale(0.9167)" fill="none" stroke="#1A73E8" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="12" r="2.6"/><path d="M2.5 12h5.9M13.2 10.5L20 5.5M13.2 13.5L20 18.5"/><path d="M16.5 5.2H20v3.5M16.5 18.8H20v-3.5"/></g>
+<text x="396" y="448.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >LiteLLM gateway</text>
+<text x="396" y="466.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >OpenAI-compatible API :4000</text>
+<text x="396" y="481.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >retries · cooldowns · /metrics</text>
+</g>
+<g opacity="1.0">
+<rect x="338" y="508" width="212" height="52" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="338" y="518" width="3.5" height="32" rx="1.75" fill="#5F6368"/>
+<circle cx="368" cy="534.0" r="18" fill="#F1F3F4"/>
+<g transform="translate(357 523.0) scale(0.9167)" fill="none" stroke="#5F6368" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L5.5 13.5h5.8l-1 8 7.7-11h-5.8z"/></g>
+<text x="396" y="531.0" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >loadgen Job</text>
+<text x="396" y="548.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >staged concurrent streams</text>
+</g>
+<rect x="322" y="590" width="218" height="259" rx="10" fill="none" stroke="#C4C7C5" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="334" y="607" font-size="10.5" font-weight="500" fill="#5F6368" text-anchor="start" >namespace keda</text>
+<g opacity="1.0">
+<rect x="338" y="620" width="186" height="86" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="338" y="630" width="3.5" height="66" rx="1.75" fill="#9334E6"/>
+<circle cx="368" cy="663.0" r="18" fill="#F3E8FD"/>
+<g transform="translate(357 652.0) scale(0.9167)" fill="none" stroke="#9334E6" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.2"/><path d="M6.5 12.5l1 .7M17.5 12.5l-1 .7M12 8.5v1.3"/></g>
+<text x="396" y="652.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >KEDA</text>
+<text x="396" y="670.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >ScaledObject: vllm</text>
+<text x="396" y="685.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >3 triggers on vLLM</text>
+</g>
+<g opacity="1.0">
+<rect x="338" y="748" width="186" height="86" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="338" y="758" width="3.5" height="66" rx="1.75" fill="#9334E6"/>
+<circle cx="368" cy="791.0" r="18" fill="#F3E8FD"/>
+<g transform="translate(357 780.0) scale(0.9167)" fill="none" stroke="#9334E6" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="8" height="10" rx="1.5"/><rect x="13.5" y="7" width="8" height="10" rx="1.5" stroke-dasharray="2 2"/><path d="M17.5 10v4M15.5 12h4"/></g>
+<text x="396" y="780.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >HPA</text>
+<text x="396" y="798.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >keda-hpa-vllm</text>
+<text x="396" y="813.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >vLLM replicas 0 → 2</text>
+</g>
+<rect x="552" y="590" width="208" height="259" rx="10" fill="none" stroke="#C4C7C5" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="564" y="607" font-size="10.5" font-weight="500" fill="#5F6368" text-anchor="start" >namespace monitoring</text>
+<g opacity="1.0">
+<rect x="568" y="620" width="176" height="86" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="568" y="630" width="3.5" height="66" rx="1.75" fill="#E37400"/>
+<circle cx="598" cy="663.0" r="18" fill="#FEF3E0"/>
+<g transform="translate(587 652.0) scale(0.9167)" fill="none" stroke="#E37400" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="2.5"/><path d="M4 5v14c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5"/><path d="M7.5 15.5l3-3.2 2.8 2 3.4-4.3"/></g>
+<text x="626" y="652.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >Prometheus</text>
+<text x="626" y="670.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >scrapes every 15 s</text>
+<text x="626" y="685.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >alert rules</text>
+</g>
+<g opacity="1.0">
+<rect x="568" y="748" width="176" height="86" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="568" y="758" width="3.5" height="66" rx="1.75" fill="#E37400"/>
+<circle cx="598" cy="791.0" r="18" fill="#FEF3E0"/>
+<g transform="translate(587 780.0) scale(0.9167)" fill="none" stroke="#E37400" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18M7.5 17v-3.5M11.5 17v-6M15.5 17v-4.5"/></g>
+<text x="626" y="780.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >Grafana</text>
+<text x="626" y="798.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >vLLM &amp; LiteLLM</text>
+<text x="626" y="813.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >dashboards</text>
+</g>
+<rect x="806" y="285" width="530" height="580" rx="12" fill="#FFFFFF" stroke="#81C995" stroke-width="1.2"/>
+<g transform="translate(820 294) scale(0.7500)" fill="none" stroke="#137333" stroke-width="2.27" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/></g>
+<text x="846" y="308" font-size="13" font-weight="600" fill="#137333">gpu-spot-l4<tspan font-weight="400" fill="#5F6368">  Spot g2-standard-8 · NVIDIA L4 24 GB · 0–2 nodes</tspan></text>
+<rect x="822" y="324" width="498" height="164" rx="10" fill="#F6FBF7" stroke="#A8DAB5" stroke-dasharray="5 4"/>
+<text x="836" y="342" font-size="10.5" font-weight="600" fill="#137333" text-anchor="start" >node 1</text>
+<g opacity="1.0">
+<rect x="838" y="354" width="466" height="120" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="838" y="364" width="3.5" height="100" rx="1.75" fill="#188038"/>
+<circle cx="868" cy="414.0" r="18" fill="#E6F4EA"/>
+<g transform="translate(857 403.0) scale(0.9167)" fill="none" stroke="#188038" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/></g>
+<text x="896" y="396.0" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >vLLM</text>
+<text x="896" y="413.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >Qwen3.5-9B · FP8 on the fly · max_num_seqs 16</text>
+<text x="896" y="428.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >weights streamed from GCS (Run:ai streamer)</text>
+<text x="896" y="443.5" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >OpenAI API :8000 · /metrics</text>
+</g>
+<rect x="822" y="504" width="498" height="164" rx="10" fill="#FBFDFB" stroke="#CEEAD6" stroke-dasharray="5 4"/>
+<text x="836" y="522" font-size="10.5" font-weight="600" fill="#5E9E6E" text-anchor="start" >node 2 · added under load, removed when idle</text>
+<g opacity="0.82">
+<rect x="838" y="534" width="466" height="120" rx="10" fill="#FFFFFF" stroke="#DADCE0" stroke-dasharray="5 4" filter="url(#shadow)"/>
+<rect x="838" y="544" width="3.5" height="100" rx="1.75" fill="#188038"/>
+<circle cx="868" cy="594.0" r="18" fill="#E6F4EA"/>
+<g transform="translate(857 583.0) scale(0.9167)" fill="none" stroke="#188038" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/></g>
+<text x="896" y="583.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >vLLM replica 2</text>
+<text x="896" y="601.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >same pod spec, cold-starts on a new Spot node</text>
+<text x="896" y="616.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >joins the vllm Service → LiteLLM spreads load</text>
+</g>
+<g opacity="1.0">
+<rect x="822" y="712" width="498" height="104" rx="10" fill="#FFFFFF" stroke="#DADCE0" filter="url(#shadow)"/>
+<rect x="822" y="722" width="3.5" height="84" rx="1.75" fill="#9334E6"/>
+<circle cx="852" cy="764.0" r="18" fill="#F3E8FD"/>
+<g transform="translate(841 753.0) scale(0.9167)" fill="none" stroke="#9334E6" stroke-width="1.96" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="6" rx="1"/><rect x="3" y="13" width="14" height="6" rx="1"/><path d="M6 7h.01M6 16h.01M20.5 13v6M17.5 16h6"/></g>
+<text x="880" y="753.5" font-size="14.5" font-weight="600" fill="#202124" text-anchor="start" >GKE cluster autoscaler</text>
+<text x="880" y="771.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >Pending vLLM pod → add a Spot L4 node (any gpu_zone)</text>
+<text x="880" y="786.0" font-size="11.5" font-weight="400" fill="#5F6368" text-anchor="start" >empty node → remove it (OPTIMIZE_UTILIZATION)</text>
+</g>
+<path d="M244 290 L276 290 L276 379 L336 379" fill="none" stroke="#188038" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-weights)"/>
+<path d="M744 366 L791 366 L791 224" fill="none" stroke="#188038" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-weights)"/>
+<path d="M840 172 L990 172 L990 236 L1255 236 L1255 352" fill="none" stroke="#188038" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-weights)"/>
+<text x="1247" y="270" font-size="11" font-weight="600" fill="#188038" text-anchor="end" >weights stream at start</text>
+<path d="M1290 222 L1290 352" fill="none" stroke="#80868B" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow-image)"/>
+<text x="1297" y="270" font-size="11" font-weight="600" fill="#80868B" text-anchor="start" >image</text>
+<path d="M244 458 L336 458" fill="none" stroke="#1A73E8" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#arrow-req)"/>
+<path d="M744 459 L797 459 L797 414 L836 414" fill="none" stroke="#1A73E8" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#arrow-req)"/>
+<path d="M797 459 L797 594 L836 594" fill="none" stroke="#1A73E8" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#arrow-req)"/>
+<circle cx="797" cy="459" r="3.6" fill="#1A73E8"/>
+<path d="M838 632 L784 632 L784 663 L746 663" fill="none" stroke="#E37400" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arrow-metrics)"/>
+<path d="M715 496 L715 618" fill="none" stroke="#E37400" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arrow-metrics)"/>
+<path d="M656 706 L656 746" fill="none" stroke="#E37400" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arrow-metrics)"/>
+<path d="M568 663 L526 663" fill="none" stroke="#E37400" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arrow-metrics)"/>
+<path d="M431 706 L431 746" fill="none" stroke="#9334E6" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-scale)"/>
+<path d="M431 834 L431 875 L1346 875 L1346 594 L1306 594" fill="none" stroke="#9334E6" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-scale)"/>
+<path d="M1071 712 L1071 670" fill="none" stroke="#9334E6" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-scale)"/>
+<circle cx="784" cy="648" r="10.5" fill="#E37400" stroke="#FFFFFF" stroke-width="2"/>
+<text x="784" y="652.2" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle" >1</text>
+<circle cx="546" cy="663" r="10.5" fill="#E37400" stroke="#FFFFFF" stroke-width="2"/>
+<text x="546" y="667.2" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle" >2</text>
+<circle cx="1346" cy="740" r="10.5" fill="#9334E6" stroke="#FFFFFF" stroke-width="2"/>
+<text x="1346" y="744.2" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle" >3</text>
+<circle cx="1071" cy="691" r="10.5" fill="#9334E6" stroke="#FFFFFF" stroke-width="2"/>
+<text x="1071" y="695.2" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle" >4</text>
+<path d="M40 940 H74" stroke="#1A73E8" stroke-width="2.6" marker-end="url(#arrow-req)"/>
+<text x="84" y="944.5" font-size="12.5" font-weight="500" fill="#202124" text-anchor="start" >Request path</text>
+<path d="M209.2 940 H243.2" stroke="#188038" stroke-width="2.2" marker-end="url(#arrow-weights)"/>
+<text x="253.2" y="944.5" font-size="12.5" font-weight="500" fill="#202124" text-anchor="start" >Model weights</text>
+<path d="M386.0 940 H420.0" stroke="#80868B" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-image)"/>
+<text x="430.0" y="944.5" font-size="12.5" font-weight="500" fill="#202124" text-anchor="start" >Container image</text>
+<path d="M578.0 940 H612.0" stroke="#E37400" stroke-width="2.0" stroke-dasharray="6 4" marker-end="url(#arrow-metrics)"/>
+<text x="622.0" y="944.5" font-size="12.5" font-weight="500" fill="#202124" text-anchor="start" >Metrics</text>
+<path d="M709.2 940 H743.2" stroke="#9334E6" stroke-width="2.2" marker-end="url(#arrow-scale)"/>
+<text x="753.2" y="944.5" font-size="12.5" font-weight="500" fill="#202124" text-anchor="start" >Scaling control</text>
+<text x="40" y="978" font-size="12.5" font-weight="400" fill="#5F6368" text-anchor="start" >Scale-up:  ① vLLM exports queue depth and KV-cache usage  →  ② KEDA queries Prometheus  →  ③ HPA raises vLLM replicas  →  ④ the Pending pod makes the autoscaler add a Spot L4 node</text>
+</svg>

@@ -1,9 +1,9 @@
-# 1-hour runbook
+# Runbook
 
 Everything below is scripted; the times are estimates for us-central1 with Spot capacity available.
 Keep three terminals: **A** (commands), **B** (`make watch`), **C** (`make ui`).
 
-## The day before (not part of the hour, ~free)
+## Before you start (free or close to it)
 
 | Step | Command | Why |
 |---|---|---|
@@ -12,9 +12,9 @@ Keep three terminals: **A** (commands), **B** (`make watch`), **C** (`make ui`).
 | Check | `make preflight` | tools, ADC auth, billing, quota |
 | Init | `make init` | downloads the Terraform providers |
 | Optional dry run | `make up && make smoke && make down` | ~$1; flushes out org-policy/quota surprises |
-| Optional mirror | `make infra && ./scripts/mirror-vllm-image.sh` then set `vllm_image_override` in `terraform/platform/terraform.tfvars` | standard Artifact Registry image = Image streaming = faster cold start. (If you do this, don't run `make down` before the POC, or re-run it.) |
+| Optional mirror | `make infra && ./scripts/mirror-vllm-image.sh` then set `vllm_image_override` in `terraform/platform/terraform.tfvars` | standard Artifact Registry image = Image streaming = faster cold start. (`make down` deletes the mirror repo too; re-run the script after the next `make infra`.) |
 
-## T+0 – T+15: stand up
+## 1. Stand up (~15 min)
 
 ```bash
 make up            # = init + infra + creds + platform + status
@@ -29,7 +29,7 @@ make up            # = init + infra + creds + platform + status
 
 Terraform does not wait for the GPU (`wait = false`), so `make up` returns before vLLM is ready.
 
-## T+15 – T+30: first cold start + smoke test
+## 2. First cold start and smoke test
 
 ```bash
 make status        # model download log tail, pods, events
@@ -48,7 +48,7 @@ TIME     waiting running     kv   HPAdes   pods  ready pending  gpuN
 10:21:40       0       0   0.00        1      1      1       0     1
 ```
 
-## T+30 – T+50: scale up and down
+## 3. Scale up and down
 
 ```bash
 make load          # STAGES=4:60,48:600 by default
@@ -75,7 +75,7 @@ make wake          # scale from zero (minReplicaCount=1), time the cold start
 make sleep         # allow scale-to-zero again
 ```
 
-## T+50 – T+60: tear down
+## 4. Tear down
 
 ```bash
 make down          # platform destroy -> infra destroy -> orphan check

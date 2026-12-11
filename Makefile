@@ -8,12 +8,12 @@ MAX_TOKENS   ?= 512
 
 .DEFAULT_GOAL := help
 .PHONY: help preflight init infra creds platform up status watch ui smoke load load-logs \
-        wake sleep key grafana-password down nuke orphans dashboards lint
+        wake sleep key grafana-password down nuke orphans dashboards diagram lint
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
-# ------------------------------------------------------------------ before the hour
+# ------------------------------------------------------------------ prerequisites
 preflight: ## Check tools, auth, billing and Spot L4 quota
 	@./scripts/preflight.sh
 
@@ -77,6 +77,9 @@ orphans: ## List anything billable left in the project
 # ------------------------------------------------------------------ dev
 dashboards: ## Regenerate Grafana dashboard JSON
 	python3 tools/gen_dashboards.py
+
+diagram: ## Regenerate docs/architecture.svg
+	python3 tools/gen_architecture_svg.py
 
 lint: ## terraform fmt/validate + helm lint (needs terraform and helm locally)
 	terraform -chdir=$(INFRA) fmt -check -recursive && terraform -chdir=$(INFRA) validate

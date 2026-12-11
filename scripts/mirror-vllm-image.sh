@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Optional, run BEFORE the 1-hour window: copy the vLLM image into the standard Artifact
+# Optional, run ahead of time: copy the vLLM image into the standard Artifact
 # Registry repo (llm-images) with Cloud Build + gcrane, entirely inside GCP. Images in a
 # standard AR repo are the safest bet for GKE Image streaming (faster cold starts).
 # Then set in terraform/platform: vllm_image_override = "<printed image>".
